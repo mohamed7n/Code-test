@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2FA Code Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d2ff, #7b2ff7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: #aaa;
+            font-size: 0.9rem;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            color: #ccc;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            font-size: 1rem;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 1px;
+            direction: ltr;
+            text-align: left;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            border-color: #7b2ff7;
+        }
+
+        .input-group input::placeholder {
+            color: #666;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #7b2ff7, #00d2ff);
+            color: #fff;
+            font-size: 1.05rem;
+            cursor: pointer;
+            transition: opacity 0.3s, transform 0.2s;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .code-display {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .code-display.active {
+            display: block;
+        }
+
+        .code-label {
+            font-size: 0.85rem;
+            color: #aaa;
+            margin-bottom: 12px;
+        }
+
+        .code-value {
+            font-family: 'Courier New', monospace;
+            font-size: 3rem;
+            font-weight: bold;
+            letter-spacing: 12px;
+            color: #00d2ff;
+            text-shadow: 0 0 20px rgba(0, 210, 255, 0.3);
+            direction: ltr;
+            cursor: pointer;
+            transition: color 0.2s;
+            user-select: all;
+        }
+
+        .code-value:hover {
+            color: #7b2ff7;
+        }
+
+        .timer-container {
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .timer-bar {
+            width: 200px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .timer-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d2ff, #7b2ff7);
+            border-radius: 3px;
+            transition: width 1s linear;
+        }
+
+        .timer-text {
+            font-size: 0.9rem;
+            color: #aaa;
+            min-width: 30px;
+            direction: ltr;
+        }
+
+        .copy-toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #7b2ff7;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            transition: transform 0.3s ease;
+            z-index: 100;
+        }
+
+        .copy-toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .saved-keys {
+            margin-top: 20px;
+            text-align: right;
+        }
+
+        .saved-keys h3 {
+            font-size: 0.95rem;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+
+        .saved-key-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .saved-key-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .saved-key-name {
+            font-size: 0.9rem;
+        }
+
+        .saved-key-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .saved-key-actions button {
+            background: none;
+            border: none;
+            color: #aaa;
+            cursor: pointer;
+            font-size: 0.85rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: color 0.2s, background 0.2s;
+        }
+
+        .saved-key-actions button:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .saved-key-actions button.delete:hover {
+            color: #ff4757;
+        }
+
+        .no-keys {
+            color: #666;
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 24px;
+            }
+
+            .code-value {
+                font-size: 2.2rem;
+                letter-spacing: 8px;
+            }
+
+            h1 {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 2FA Code Generator</h1>
+        <p class="subtitle">بديل Google Authenticator - أدخل مفتاح 2FA السري</p>
+
+        <div class="input-group">
+            <label for="accountName">اسم الحساب (اختياري)</label>
+            <input type="text" id="accountName" placeholder="مثال: GitHub, Gmail..." />
+        </div>
+
+        <div class="input-group">
+            <label for="secretKey">مفتاح 2FA السري (Base32)</label>
+            <input type="text" id="secretKey" placeholder="JBSWY3DPEHPK3PXP" />
+        </div>
+
+        <button class="btn" onclick="generateCode()">توليد الكود</button>
+        <button class="btn btn-secondary" onclick="saveKey()">💾 حفظ المفتاح</button>
+
+        <div class="code-display" id="codeDisplay">
+            <div class="code-label">الكود الحالي (اضغط للنسخ)</div>
+            <div class="code-value" id="codeValue" onclick="copyCode()">------</div>
+            <div class="timer-container">
+                <div class="timer-bar">
+                    <div class="timer-bar-fill" id="timerBarFill"></div>
+                </div>
+                <div class="timer-text" id="timerText">30s</div>
+            </div>
+        </div>
+
+        <div class="saved-keys" id="savedKeys">
+            <h3>المفاتيح المحفوظة</h3>
+            <div id="savedKeysList"></div>
+        </div>
+    </div>
+
+    <div class="copy-toast" id="copyToast">تم نسخ الكود!</div>
+
+    <script>
+        // ============================================================
+        // TOTP Implementation (RFC 6238) - Pure JavaScript
+        // ============================================================
+
+        // Base32 decode
+        function base32Decode(encoded) {
+            const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+            encoded = encoded.replace(/[\s=-]+/g, '').toUpperCase();
+
+            let bits = '';
+            for (let i = 0; i < encoded.length; i++) {
+                const val = alphabet.indexOf(encoded[i]);
+                if (val === -1) continue;
+                bits += val.toString(2).padStart(5, '0');
+            }
+
+            const bytes = new Uint8Array(Math.floor(bits.length / 8));
+            for (let i = 0; i < bytes.length; i++) {
+                bytes[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+            }
+            return bytes;
+        }
+
+        // HMAC-SHA1 using Web Crypto API
+        async function hmacSha1(keyBytes, message) {
+            const cryptoKey = await crypto.subtle.importKey(
+                'raw',
+                keyBytes,
+                { name: 'HMAC', hash: 'SHA-1' },
+                false,
+                ['sign']
+            );
+            const signature = await crypto.subtle.sign('HMAC', cryptoKey, message);
+            return new Uint8Array(signature);
+        }
+
+        // Generate TOTP code
+        async function generateTOTP(secret, timeStep = 30, digits = 6) {
+            const keyBytes = base32Decode(secret);
+
+            // Calculate time counter
+            const epoch = Math.floor(Date.now() / 1000);
+            const counter = Math.floor(epoch / timeStep);
+
+            // Convert counter to 8-byte big-endian
+            const counterBytes = new Uint8Array(8);
+            let tmp = counter;
+            for (let i = 7; i >= 0; i--) {
+                counterBytes[i] = tmp & 0xff;
+                tmp = Math.floor(tmp / 256);
+            }
+
+            // HMAC-SHA1
+            const hash = await hmacSha1(keyBytes, counterBytes);
+
+            // Dynamic truncation
+            const offset = hash[hash.length - 1] & 0x0f;
+            const binary =
+                ((hash[offset] & 0x7f) << 24) |
+                ((hash[offset + 1] & 0xff) << 16) |
+                ((hash[offset + 2] & 0xff) << 8) |
+                (hash[offset + 3] & 0xff);
+
+            const otp = binary % Math.pow(10, digits);
+            return otp.toString().padStart(digits, '0');
+        }
+
+        // ============================================================
+        // UI Logic
+        // ============================================================
+
+        let currentSecret = '';
+        let updateInterval = null;
+
+        async function generateCode() {
+            const secretInput = document.getElementById('secretKey');
+            const secret = secretInput.value.trim().replace(/\s+/g, '');
+
+            if (!secret) {
+                secretInput.focus();
+                return;
+            }
+
+            currentSecret = secret;
+
+            try {
+                await updateCode();
+                document.getElementById('codeDisplay').classList.add('active');
+
+                // Clear any existing interval
+                if (updateInterval) clearInterval(updateInterval);
+
+                // Update every second for timer and code refresh
+                updateInterval = setInterval(updateCode, 1000);
+            } catch (e) {
+                alert('مفتاح غير صالح. تأكد من أن المفتاح بتنسيق Base32 صحيح.');
+                console.error(e);
+            }
+        }
+
+        async function updateCode() {
+            const code = await generateTOTP(currentSecret);
+            const formattedCode = code.slice(0, 3) + ' ' + code.slice(3);
+            document.getElementById('codeValue').textContent = formattedCode;
+
+            // Update timer
+            const epoch = Math.floor(Date.now() / 1000);
+            const remaining = 30 - (epoch % 30);
+            const percentage = (remaining / 30) * 100;
+
+            document.getElementById('timerText').textContent = remaining + 's';
+            document.getElementById('timerBarFill').style.width = percentage + '%';
+        }
+
+        function copyCode() {
+            const codeText = document.getElementById('codeValue').textContent.replace(/\s/g, '');
+            if (codeText === '------') return;
+
+            navigator.clipboard.writeText(codeText).then(() => {
+                const toast = document.getElementById('copyToast');
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 2000);
+            });
+        }
+
+        // ============================================================
+        // Local Storage for saved keys
+        // ============================================================
+
+        function getSavedKeys() {
+            try {
+                return JSON.parse(localStorage.getItem('totp_keys') || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function saveSavedKeys(keys) {
+            localStorage.setItem('totp_keys', JSON.stringify(keys));
+        }
+
+        function saveKey() {
+            const secret = document.getElementById('secretKey').value.trim().replace(/\s+/g, '');
+            const name = document.getElementById('accountName').value.trim() || 'Unnamed';
+
+            if (!secret) {
+                document.getElementById('secretKey').focus();
+                return;
+            }
+
+            const keys = getSavedKeys();
+
+            // Check for duplicate
+            if (keys.some(k => k.secret === secret)) {
+                alert('هذا المفتاح محفوظ بالفعل.');
+                return;
+            }
+
+            keys.push({ name, secret, addedAt: Date.now() });
+            saveSavedKeys(keys);
+            renderSavedKeys();
+
+            document.getElementById('accountName').value = '';
+        }
+
+        function loadKey(secret) {
+            document.getElementById('secretKey').value = secret;
+            generateCode();
+        }
+
+        function deleteKey(index) {
+            const keys = getSavedKeys();
+            keys.splice(index, 1);
+            saveSavedKeys(keys);
+            renderSavedKeys();
+        }
+
+        function renderSavedKeys() {
+            const keys = getSavedKeys();
+            const list = document.getElementById('savedKeysList');
+
+            if (keys.length === 0) {
+                list.innerHTML = '<div class="no-keys">لا توجد مفاتيح محفوظة</div>';
+                return;
+            }
+
+            list.innerHTML = keys.map((key, i) => `
+                <div class="saved-key-item" onclick="loadKey('${key.secret}')">
+                    <span class="saved-key-name">🔑 ${key.name}</span>
+                    <div class="saved-key-actions">
+                        <button class="delete" onclick="event.stopPropagation(); deleteKey(${i})">حذف</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Initialize saved keys on load
+        renderSavedKeys();
+    </script>
+</body>
+</html>
